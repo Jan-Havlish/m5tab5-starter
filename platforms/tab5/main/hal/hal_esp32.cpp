@@ -101,7 +101,10 @@ void HalEsp32::init()
                                  .sw_rotate   = true,
                              }};
     lvDisp = bsp_display_start_with_config(&cfg);
-    lv_display_set_rotation(lvDisp, LV_DISPLAY_ROTATION_90);
+    // Rotate the display to portrait (720x1280).
+    // Pick 0/90/180/270 depending on how the device is physically mounted.
+    lv_display_set_rotation(lvDisp, LV_DISPLAY_ROTATION_0);
+    _display_rotation = LV_DISPLAY_ROTATION_0;
     bsp_display_backlight_on();
 
     // // Touchpad lvgl indev
@@ -219,6 +222,37 @@ void HalEsp32::setDisplayBrightness(uint8_t brightness)
 uint8_t HalEsp32::getDisplayBrightness()
 {
     return _current_lcd_brightness;
+}
+
+int HalEsp32::getDisplayWidth()
+{
+    if (lvDisp != nullptr) {
+        return lv_display_get_horizontal_resolution(lvDisp);
+    }
+    return 720;
+}
+
+int HalEsp32::getDisplayHeight()
+{
+    if (lvDisp != nullptr) {
+        return lv_display_get_vertical_resolution(lvDisp);
+    }
+    return 1280;
+}
+
+void HalEsp32::setDisplayRotation(lv_display_rotation_t rotation)
+{
+    if (lvDisp == nullptr) {
+        return;
+    }
+    // Note: caller should hold the LVGL lock when changing rotation at runtime
+    lv_display_set_rotation(lvDisp, rotation);
+    _display_rotation = rotation;
+}
+
+lv_display_rotation_t HalEsp32::getDisplayRotation()
+{
+    return _display_rotation;
 }
 
 std::string HalEsp32::getDisplayPanelIc()

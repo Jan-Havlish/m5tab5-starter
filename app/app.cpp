@@ -26,7 +26,6 @@ void app::Init(InitCallback_t callback)
 
     GetMooncake();
 
-    on_startup_anim();
     on_install_apps();
 }
 

@@ -29,7 +29,11 @@ public:
 
     void setDisplayBrightness(uint8_t brightness) override;
     uint8_t getDisplayBrightness() override;
+    int getDisplayWidth() override;
+    int getDisplayHeight() override;
     std::string getDisplayPanelIc() override;
+    void setDisplayRotation(lv_display_rotation_t rotation) override;
+    lv_display_rotation_t getDisplayRotation() override;
 
     void lvglLock() override;
     void lvglUnlock() override;
@@ -98,6 +102,7 @@ private:
     void update_system_time();
 
     uint8_t _current_lcd_brightness = 100;
+    lv_display_rotation_t _display_rotation = LV_DISPLAY_ROTATION_0;
     bool _charge_qc_enable          = false;
     bool _charge_enable             = true;
     bool _ext_5v_enable             = true;

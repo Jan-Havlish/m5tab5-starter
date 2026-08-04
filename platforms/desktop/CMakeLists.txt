@@ -19,7 +19,7 @@ set(SMOOTH_UI_TOOLKIT_BUILD_EXAMPLE OFF)
 add_subdirectory(dependencies/smooth_ui_toolkit)
 
 # App layer
-file(GLOB_RECURSE APP_LAYER_SRCS
+file(GLOB_RECURSE APP_LAYER_SRCS CONFIGURE_DEPENDS
     app/*.c
     app/*.cc
     app/*.cpp
@@ -39,7 +39,7 @@ include_directories(PUBLIC ${SDL2_INCLUDE_DIRS})
 target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
 
 # App layer
-file(GLOB_RECURSE APP_LAYER_SRCS
+file(GLOB_RECURSE APP_LAYER_SRCS CONFIGURE_DEPENDS
     app/*.c
     app/*.cc
     app/*.cpp
@@ -49,7 +49,7 @@ set(APP_LAYER_INCS
 )
 
 # 桌面端源文件
-file(GLOB_RECURSE APP_DESKTOP_BUILD_SRCS
+file(GLOB_RECURSE APP_DESKTOP_BUILD_SRCS CONFIGURE_DEPENDS
     platforms/desktop/*.cpp
     platforms/desktop/*.cc
     platforms/desktop/*.c

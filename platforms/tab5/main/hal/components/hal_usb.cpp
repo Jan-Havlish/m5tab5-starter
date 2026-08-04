@@ -15,6 +15,7 @@
 #include <usb/hid_usage_keyboard.h>
 #include <usb/hid_usage_mouse.h>
 #include <esp_log.h>
+#include <bsp/m5stack_tab5.h>
 #include <assets/assets.h>
 
 #define TAG "usba"
@@ -72,15 +73,36 @@ static void hid_host_mouse_report_callback(const uint8_t* const data, const int 
         return;
     }
 
-    static int x_pos = 720 / 2;
-    static int y_pos = 1280 / 2;
+    static int x_pos = BSP_LCD_H_RES / 2;
+    static int y_pos = BSP_LCD_V_RES / 2;
 
-    // Calculate absolute position from displacement
-    x_pos += mouse_report->y_displacement;
-    y_pos -= mouse_report->x_displacement;
+    // The pointer is tracked in the native (physical) display frame. The
+    // physical frame is fixed to the desk (the device is held/mounted), so
+    // when the displayed content is rotated the user turns the device too.
+    // Remap the desk-relative mouse displacement into the native frame based
+    // on the active rotation; the logical transform below does the rest.
+    switch (GetHAL()->getDisplayRotation()) {
+        case LV_DISPLAY_ROTATION_90:
+            x_pos += mouse_report->y_displacement;
+            y_pos -= mouse_report->x_displacement;
+            break;
+        case LV_DISPLAY_ROTATION_180:
+            x_pos -= mouse_report->x_displacement;
+            y_pos -= mouse_report->y_displacement;
+            break;
+        case LV_DISPLAY_ROTATION_270:
+            x_pos -= mouse_report->y_displacement;
+            y_pos += mouse_report->x_displacement;
+            break;
+        case LV_DISPLAY_ROTATION_0:
+        default:
+            x_pos += mouse_report->x_displacement;
+            y_pos += mouse_report->y_displacement;
+            break;
+    }
 
-    x_pos = std::clamp(x_pos, 0, 720);
-    y_pos = std::clamp(y_pos, 0, 1280);
+    x_pos = std::clamp(x_pos, 0, BSP_LCD_H_RES - 1);
+    y_pos = std::clamp(y_pos, 0, BSP_LCD_V_RES - 1);
 
     hid_print_new_device_report_header(HID_PROTOCOL_MOUSE);
 
@@ -228,6 +250,31 @@ static void tab5_usb_host_task(void* pvParameters)
     }
 }
 
+static void native_to_logical(int native_x, int native_y, int32_t* logical_x, int32_t* logical_y)
+{
+    // Inverse of LVGL's render rotation: maps a point in the native
+    // (physical, unrotated) display frame into the active logical frame.
+    switch (GetHAL()->getDisplayRotation()) {
+        case LV_DISPLAY_ROTATION_90:
+            *logical_x = BSP_LCD_V_RES - 1 - native_y;
+            *logical_y = native_x;
+            break;
+        case LV_DISPLAY_ROTATION_180:
+            *logical_x = BSP_LCD_H_RES - 1 - native_x;
+            *logical_y = BSP_LCD_V_RES - 1 - native_y;
+            break;
+        case LV_DISPLAY_ROTATION_270:
+            *logical_x = native_y;
+            *logical_y = BSP_LCD_H_RES - 1 - native_x;
+            break;
+        case LV_DISPLAY_ROTATION_0:
+        default:
+            *logical_x = native_x;
+            *logical_y = native_y;
+            break;
+    }
+}
+
 static void lvgl_mouse_read_cb(lv_indev_t* indev, lv_indev_data_t* data)
 {
     _usba_detect_mutex.lock();
@@ -245,9 +292,8 @@ static void lvgl_mouse_read_cb(lv_indev_t* indev, lv_indev_data_t* data)
     }
 
     std::lock_guard<std::mutex> lock(GetHAL()->hidMouseData.mutex);
-    data->point.x = GetHAL()->hidMouseData.x;
-    data->point.y = GetHAL()->hidMouseData.y;
-    data->state   = GetHAL()->hidMouseData.btnLeft ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    native_to_logical(GetHAL()->hidMouseData.x, GetHAL()->hidMouseData.y, &data->point.x, &data->point.y);
+    data->state = GetHAL()->hidMouseData.btnLeft ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 void HalEsp32::hid_init()

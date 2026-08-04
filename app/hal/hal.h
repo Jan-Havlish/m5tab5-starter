@@ -78,6 +78,13 @@ public:
         return "ILI9881C";
         // return "ST7123";
     }
+    virtual void setDisplayRotation(lv_display_rotation_t rotation)
+    {
+    }
+    virtual lv_display_rotation_t getDisplayRotation()
+    {
+        return LV_DISPLAY_ROTATION_0;
+    }
 
     /* ---------------------------------- Lvgl ---------------------------------- */
     lv_indev_t* lvTouchpad = nullptr;
